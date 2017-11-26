@@ -5,7 +5,15 @@
 - 怎么样？—— 且继续往下看。
 
 ## MetaUI安装  ( Install ) 
-
+- 安装bower See: https://github.com/bower/bower
+- 安装MetaUI
+```
+bower install metaui
+```
+或者
+```
+bower install git://github.com/isuwang/metaui.git
+```
 ## 开始使用MetaUI （Get Started）
 > MetaUI是一个基于Polymer的框架，所以你读到这里的时候，我已经默许你了解过[Polymer](https://www.polymer-project.org)，并且也知道[``polymer-cli``](https://www.polymer-project.org/2.0/docs/tools/polymer-cli)如何使用。
 
