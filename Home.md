@@ -583,6 +583,188 @@ onAttached: (fieldEle, formEle) => {
 ```
 > 这里在 ``foo`` 的字段上，订阅了``bar``字段值的变化。当foo字段对应的 ``m2-field`` 被依附到m2-form的shadow dom时，``onAttached`` 函数会被调用来初始化订阅，通过m2-form内部的 ``watch()`` 方法来完成订阅。``bar`` 字段的值一旦变化，传入 ``watch()`` 方法的回调就会执行。因此在此回调函数里面，你可以定义实现一些功能，比如根据bar值来调整foo字段所在的 ``m2-field`` 的样式，等等。
 
+### 元数据开发介绍
+通过前文介绍，相信你已经初步了解如何使用元数据快速搭建一个界面，接下来，我们进一步了解一些使用技巧与要点。
+![](http://upload.ouliu.net/i/201712051014178cl6o.png)
+#### 一、如何快速生成上图所示界面？
+```
+<m2-crud metadata="{{metadata}}"></m2-crud>
+metadata = {
+  query: {
+    formUrl: "/query.do",
+      fields: [
+        {
+          name: "taskNo",
+          label: "任务编号",
+          editable: true,
+          visible: true
+        }，
+       {
+          name: "comapnyName",
+          label: "公司",
+          editable: true,
+          visible: true
+        }
+       {
+          name: "type",
+          label: "任务类型",
+          editable: true,
+          visible: true
+        }，
+            ...
+      ]
+  },
+  actions: {
+    "record-edit": {
+      actionId: "record-add",
+      actionName: "新增任务",
+      operType: 1,
+      formMeta: {
+        formUrl: "/url-to-send-form",
+        confirm: "Sure to submit?",
+        fields: [
+          {
+            name: "name",
+            label: "Name"
+          },
+          {
+            name: "phone",
+            label: "Phone"
+          },
+        ],
+      }
+    }
+  },
+  result: {
+    actions:{
+      actionId: "record-edit",
+      actionName: "编辑",
+      operType: 1,
+      formMeta: {
+        formUrl: "/url-to-send-form",
+        confirm: "Sure to submit?",
+        fields: [
+          {
+            name: "name",
+            label: "Name"
+          },
+          {
+            name: "phone",
+            label: "Phone"
+          },
+        ],
+      }
+    }
+  }
+    grids: [
+     {
+        name: "taskNo",
+        label: "任务编号"
+      },
+      {
+        name: "conmanyName",
+        label: "公司名称"
+      }，
+      {
+        name:"subject",
+        label:"主题"
+      },
+      ...
+    ]
+  } 
+}
+```
+duang!duang!!duang!!!一个具有查询、新增、编辑、翻页功能的CRUD页面就生成了。是不是很简单？
+#### 二、生成功能按钮注意项
+查看上图界面可知，页面上功能按钮可分为三类：
+1、查询/重置。
+这一类按钮自动生成，无需另外配置。
+2、form-button
+如“新增任务”按钮，这一类按钮排版在grid表格外边，需额外配置才会生成。
+配置方式：
+```
+actions: {
+    "record-edit": {
+      actionId: "record-add",
+      actionName: "新增任务",
+      operType: 1,
+      formMeta: {
+        formUrl: "/url-to-send-form",
+        confirm: "Sure to submit?",
+        fields: [
+          {
+            name: "name",
+            label: "Name"
+          },
+          {
+            name: "phone",
+            label: "Phone"
+          },
+        ],
+      }
+    }
+  }
+```
+3、grid-button
+如“编辑”按钮，这一类按钮排版在grid表格里面，分别对应着grid表格的每一行数据。这一类按钮同样需要额外配置才会生成，配置方式同from-button。
+**注：**
+grid-button与form-button虽然配置方式一样，但配置的位置不同。from-button配置的actions，与query、result为同一层级；grid-button配置的actions则必须配置在result的下一个层级里面；actionId在一个页面中唯一存在，切记不要命名相同。
+
+#### 三、页面样式调整
+元数据生成的页面都会有默认布局样式，但你也可以根据需要，另外使用样式调整。下面提供两样式调整demo以供参考:
+
+调整查询条件（注1）样式：
+```
+metadata.query.style = `
+    .conditions {
+        grid-row-gap: 10px;
+        grid-column-gap: 30px;
+        grid-template-columns: 19% 19% 19% 19% auto;
+    }
+    #m2-crud-query-comapnyName-editor {
+         grid-row-start: 2;
+         grid-column-start: 1
+    }
+`
+```
+调整“编辑”弹出框页面样式：
+```
+metadata.result.actions['record-add'].formMeta.style =
+    `
+        .container {
+                grid-template-columns: 30% 30%;
+                grid-template-rows: 25% 25% 25% auto;
+                grid-column-gap: 10%;
+                grid-row-gap: 30px;
+        }
+        
+    `;
+```
+#### 四、grid表格数据预处理
+grid表格只是对服务返回数据的显示，但有时候却需要先对数据进行预处理再做显示。如标注3，服务返回123这样的数据，直接显示在grid表格中并不符合需求，需要对它做一个预处理（转换）后再显示（如标注2）。元数据提供一个render属性支持函数传入对数据进行预处理。
+```
+metadata.result.grids.forEach(item => {
+  if (item.name == "status") {
+    item.render = (model) => {
+      switch (model.status) {
+        case 1:
+          return "待处理";
+          break;
+        case 2:
+          return "处理中";
+          break;
+        case 3:
+          return "已处理";
+          break;
+        case 4:
+          return "无需处理";
+          break;
+      }
+    }
+  }
+})
+```
+
 ## 工具 (Tools)
 ### 结合``isuwang-soa``
 ### 依赖``dapeng-metaui-servlet``来部署元数据查询服务
